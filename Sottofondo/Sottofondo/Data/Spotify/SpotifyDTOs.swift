@@ -42,16 +42,16 @@ nonisolated struct TrackDTO: Decodable {
     var isPlayable: Bool { id != nil && uri.hasPrefix("spotify:") && !uri.hasPrefix("spotify:local:") }
 }
 
-nonisolated struct PlaylistDTO: Decodable {
-    struct Owner: Decodable {
-        let displayName: String?
-        enum CodingKeys: String, CodingKey { case displayName = "display_name" }
-    }
+nonisolated struct OwnerDTO: Decodable {
+    let displayName: String?
+    enum CodingKeys: String, CodingKey { case displayName = "display_name" }
+}
 
+nonisolated struct PlaylistDTO: Decodable {
     let id: String
     let uri: String
     let name: String
-    let owner: Owner?
+    let owner: OwnerDTO?
     let images: [ImageDTO]?
 
     var playlist: Playlist {

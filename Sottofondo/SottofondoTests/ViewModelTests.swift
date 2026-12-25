@@ -111,14 +111,14 @@ struct ViewModelTests {
     }
 
     @Test func trackListCanRetryAfterAnError() async {
-        var shouldFail = true
+        var attempts = 0
         let list = TrackListViewModel { _ in
-            if shouldFail { throw MusicError.offline }
+            attempts += 1
+            if attempts == 1 { throw MusicError.offline }
             return Page(items: [makeEntry(0)], nextOffset: nil)
         }
         await list.loadMore()
         #expect(list.error == .offline)
-        shouldFail = false
         await list.loadMore()
         #expect(list.error == nil)
         #expect(list.entries.count == 1)
