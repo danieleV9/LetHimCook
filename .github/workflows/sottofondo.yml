@@ -1,0 +1,56 @@
+name: Sottofondo
+
+on:
+  push:
+    paths: ["Sottofondo/**", ".github/workflows/sottofondo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sottofondo-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: Sottofondo
+
+jobs:
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@v7
+      - run: swiftlint lint --reporter github-actions-logging
+
+  test:
+    name: Build & unit test
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        id: test
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Sottofondo.xcodeproj \
+            -scheme Sottofondo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Check compiler warnings
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        run: python3 ../.github/scripts/check_warnings.py TestResults.xcresult

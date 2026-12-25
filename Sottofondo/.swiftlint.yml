@@ -1,0 +1,12 @@
+included:
+  - Sottofondo
+  - SottofondoTests
+
+line_length:
+  warning: 140
+  error: 200
+
+identifier_name:
+  excluded:
+    - id
+    - ok
